@@ -1,0 +1,79 @@
+{% extends 'core/base.html' %}
+{% block title %}Browse Data — MCS Blockchain{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>Browse Available Data</h1>
+    <p>Discover sensor datasets from other participants. Request access to decrypt and view.</p>
+  </div>
+
+  <!-- Filter -->
+  <div class="card" style="margin-bottom:1.5rem;">
+    <form method="get" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+      <div class="form-group" style="margin:0;flex:1;min-width:200px;">
+        <label>Search</label>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by title...">
+      </div>
+      <div class="form-group" style="margin:0;min-width:180px;">
+        <label>Data Type</label>
+        <select name="type">
+          <option value="">All Types</option>
+          <option value="location" {% if data_type == 'location' %}selected{% endif %}>📍 Location</option>
+          <option value="environment" {% if data_type == 'environment' %}selected{% endif %}>🌡 Environmental</option>
+          <option value="health" {% if data_type == 'health' %}selected{% endif %}>❤️ Health</option>
+          <option value="traffic" {% if data_type == 'traffic' %}selected{% endif %}>🚦 Traffic</option>
+          <option value="general" {% if data_type == 'general' %}selected{% endif %}>📊 General</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-bottom:0;">Filter</button>
+      {% if query or data_type %}<a href="{% url 'browse_data' %}" class="btn btn-ghost" style="margin-bottom:0;">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if data_list %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem;">
+    {% for item in data_list %}
+    <div class="card" style="display:flex;flex-direction:column;gap:0.8rem;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;">
+        <div>
+          <div style="font-family:var(--heading);font-size:1rem;font-weight:600;color:var(--text-bright);">{{ item.title }}</div>
+          <div style="font-size:0.78rem;color:var(--text-dim);margin-top:2px;">
+            {% if item.data_type == 'location' %}📍{% elif item.data_type == 'environment' %}🌡{% elif item.data_type == 'health' %}❤️{% elif item.data_type == 'traffic' %}🚦{% else %}📊{% endif %}
+            {{ item.data_type }} &nbsp;·&nbsp; {{ item.uploaded_at|date:"M d, Y" }}
+          </div>
+        </div>
+        <span class="badge badge-active">Active</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <span style="font-size:0.72rem;color:var(--text-dim);">Owner:</span>
+        <span class="anon-id" style="font-size:0.7rem;">{{ item.owner.anonymous_id }}</span>
+      </div>
+
+      {% if item.blockchain_tx %}
+      <div>
+        <span style="font-size:0.7rem;color:var(--text-dim);">TX: </span>
+        <span class="hash-display" style="font-size:0.68rem;">{{ item.blockchain_tx|slice:":20" }}…</span>
+      </div>
+      {% endif %}
+
+      <div style="margin-top:auto;padding-top:0.5rem;border-top:1px solid var(--border);">
+        {% if item.pk in my_request_ids %}
+        <span class="btn btn-ghost btn-sm" style="cursor:default;opacity:0.6;">✓ Already Requested</span>
+        {% else %}
+        <a href="{% url 'request_access' item.pk %}" class="btn btn-primary btn-sm">Request Access</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="icon">🔍</div>
+      <p>No data found{% if query %} for "{{ query }}"{% endif %}. Try different search terms or ask participants to upload data.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

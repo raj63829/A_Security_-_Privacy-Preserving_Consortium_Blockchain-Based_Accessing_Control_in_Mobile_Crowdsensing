@@ -1,0 +1,206 @@
+{% extends 'core/base.html' %}
+{% block title %}Blockchain Explorer - MCS Blockchain{% endblock %}
+{% block extra_css %}
+<style>
+  .block-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .block-card:hover { border-color: rgba(0,212,255,0.3); }
+  .block-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 8px 8px 0 0;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .block-index {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+  .block-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--border);
+    font-size: 1.2rem;
+    margin: 0.2rem 0;
+  }
+  .detail-list {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.78rem;
+  }
+  .detail-list span:first-child {
+    color: var(--text-dim);
+  }
+  .json-box {
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Blockchain Explorer</h1>
+      <p>Live Ethereum contract status, recent contract blocks, and Django access logs.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+      {% if chain_valid %}
+      <span class="chain-status chain-valid"><span class="dot"></span>Ethereum Connected</span>
+      {% else %}
+      <span class="chain-status chain-invalid"><span class="dot"></span>Connection Required</span>
+      {% endif %}
+      <span class="mono" style="color:var(--text-dim);">{{ chain_length }} blocks shown</span>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start;margin-bottom:1rem;">
+    <div class="card">
+      <div class="card-title">Node Status</div>
+      <div class="detail-list">
+        <span>RPC</span><span class="mono">{{ blockchain_status.rpc_url|default:"Not connected" }}</span>
+        <span>Network</span><span>{{ blockchain_status.network_id|default:"Unknown" }}</span>
+        <span>Latest block</span><span>{{ blockchain_status.latest_block|default:"-" }}</span>
+        <span>Account</span><span class="mono">{{ blockchain_status.account|default:"No unlocked account" }}</span>
+        <span>Contract</span><span class="mono">{{ blockchain_status.contract_address|default:"Not deployed" }}</span>
+        <span>IPFS binary</span><span class="mono">{{ blockchain_status.ipfs_binary|default:"Missing" }}</span>
+      </div>
+      {% if blockchain_status.error %}
+      <div style="margin-top:0.9rem;color:#ff9d9d;font-size:0.82rem;">
+        {{ blockchain_status.error }}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contract Snapshot</div>
+      <div class="detail-list" style="margin-bottom:0.9rem;">
+        <span>Owner</span><span class="mono">{{ contract_snapshot.owner|default:"-" }}</span>
+        <span>Dataset hash</span><span class="mono">{{ contract_snapshot.dataset_hash|default:"-" }}</span>
+      </div>
+      <div style="font-size:0.76rem;color:var(--text-dim);margin-bottom:0.4rem;">Latest `iotData` payload</div>
+      <div class="json-box">
+        {% if parsed_iot_payload %}
+          {{ parsed_iot_payload }}
+        {% else %}
+          No contract payload available yet.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start;">
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-title">Recent Ethereum Blocks</div>
+        <div style="display:flex;flex-direction:column;max-height:650px;overflow-y:auto;gap:0;">
+          {% for block in chain %}
+          {% if not forloop.first %}<div class="block-connector">↓</div>{% endif %}
+          <div class="block-card">
+            <div class="block-index">BLOCK #{{ block.index }}</div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:0.25rem;">
+              Hash: <span class="hash-display" style="font-size:0.66rem;">{{ block.hash|slice:":24" }}...</span>
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:0.25rem;">
+              Prev: <span class="mono">{{ block.previous_hash|slice:":24" }}...</span>
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:0.5rem;">
+              Miner: <span style="color:var(--accent2);">{{ block.validator }}</span>
+              &nbsp;|&nbsp; {{ block.timestamp }}
+              &nbsp;|&nbsp; {{ block.tx_count }} tx
+            </div>
+
+            {% if block.contract_transactions %}
+            <div style="display:flex;flex-direction:column;gap:0.45rem;">
+              {% for tx in block.contract_transactions %}
+              <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.65rem;">
+                <div style="font-size:0.72rem;color:var(--accent);margin-bottom:0.2rem;">Contract TX</div>
+                <div style="font-size:0.7rem;color:var(--text-dim);">Hash: <span class="mono">{{ tx.hash }}</span></div>
+                <div style="font-size:0.7rem;color:var(--text-dim);">From: <span class="mono">{{ tx.from }}</span></div>
+                <div style="font-size:0.7rem;color:var(--text-dim);">Input: <span class="mono">{{ tx.input }}</span></div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div style="font-size:0.74rem;color:var(--text-dim);">No SmartContract transaction in this block.</div>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="empty-state">
+            <div class="icon">[]</div>
+            <p>Start Ganache or Truffle Develop, then reload this page.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">Application Transaction Log</div>
+        {% if db_logs %}
+        <div style="display:flex;flex-direction:column;gap:0.7rem;max-height:650px;overflow-y:auto;">
+          {% for log in db_logs %}
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.7rem 0.9rem;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.3rem;">
+              <span class="mono" style="color:var(--accent);font-size:0.72rem;">Block #{{ log.block_index }}</span>
+              {% if log.transaction_type == 'DATA_UPLOAD' %}<span class="badge badge-upload" style="font-size:0.62rem;">UPLOAD</span>
+              {% elif log.transaction_type == 'ACCESS_REQUEST' %}<span class="badge badge-pending" style="font-size:0.62rem;">REQUEST</span>
+              {% elif log.transaction_type == 'ACCESS_GRANT' %}<span class="badge badge-approved" style="font-size:0.62rem;">GRANTED</span>
+              {% elif log.transaction_type == 'ACCESS_DENY' %}<span class="badge badge-rejected" style="font-size:0.62rem;">DENIED</span>
+              {% else %}<span class="badge badge-active" style="font-size:0.62rem;">{{ log.transaction_type }}</span>{% endif %}
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-dim);">
+              Actor: <span class="anon-id" style="font-size:0.68rem;">{{ log.actor_anonymous_id }}</span>
+            </div>
+            <div style="font-size:0.7rem;color:var(--text-dim);margin-top:2px;">
+              TX: <span class="hash-display" style="font-size:0.65rem;">{{ log.tx_hash }}</span>
+            </div>
+            {% if log.details.ipfs_cid %}
+            <div style="font-size:0.7rem;color:var(--text-dim);margin-top:2px;">
+              IPFS CID: <span class="mono">{{ log.details.ipfs_cid }}</span>
+            </div>
+            {% endif %}
+            <div style="font-size:0.7rem;color:var(--text-dim);margin-top:2px;">{{ log.created_at|date:"M d, Y H:i:s" }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="icon">[]</div>
+          <p>No transactions yet. Upload data or submit an access request.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card" style="margin-top:1rem;background:rgba(0,212,255,0.03);">
+        <div class="card-title">REST API Endpoints</div>
+        <div style="font-family:var(--mono);font-size:0.76rem;color:var(--text-dim);display:flex;flex-direction:column;gap:0.4rem;">
+          <div><span style="color:var(--accent2);">GET</span> /api/blockchain/status/</div>
+          <div><span style="color:var(--accent3);">POST</span> /api/access/request/</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

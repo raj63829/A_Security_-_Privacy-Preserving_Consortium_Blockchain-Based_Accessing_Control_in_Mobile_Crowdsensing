@@ -1,0 +1,59 @@
+{% extends 'core/base.html' %}
+{% block title %}My Data — MCS Blockchain{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>My Datasets</h1>
+      <p>All sensor data you have uploaded to the system.</p>
+    </div>
+    <a href="{% url 'upload_data' %}" class="btn btn-primary">+ Upload New</a>
+  </div>
+
+  {% if data_list %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Blockchain TX</th>
+          <th>Status</th>
+          <th>Uploaded</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in data_list %}
+        <tr>
+          <td style="color:var(--text-bright);font-weight:600;">{{ item.title }}</td>
+          <td>
+            {% if item.data_type == 'location' %}📍{% elif item.data_type == 'environment' %}🌡{% elif item.data_type == 'health' %}❤️{% elif item.data_type == 'traffic' %}🚦{% else %}📊{% endif %}
+            <span style="font-size:0.8rem;color:var(--text-dim);margin-left:4px;">{{ item.data_type }}</span>
+          </td>
+          <td>
+            {% if item.blockchain_tx %}
+            <span class="hash-display">{{ item.blockchain_tx|slice:":16" }}…</span>
+            {% else %}
+            <span style="color:var(--text-dim);font-size:0.8rem;">—</span>
+            {% endif %}
+          </td>
+          <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+          <td class="mono" style="font-size:0.78rem;">{{ item.uploaded_at|date:"M d, Y H:i" }}</td>
+          <td><a href="{% url 'view_data' item.pk %}" class="btn btn-ghost btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="icon">📡</div>
+      <p>No data uploaded yet.</p>
+      <a href="{% url 'upload_data' %}" class="btn btn-primary" style="margin-top:1rem;">Upload Your First Dataset</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

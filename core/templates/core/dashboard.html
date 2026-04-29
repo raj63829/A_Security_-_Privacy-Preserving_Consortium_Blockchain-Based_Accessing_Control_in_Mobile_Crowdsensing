@@ -1,0 +1,119 @@
+{% extends 'core/base.html' %}
+{% block title %}Dashboard — MCS Blockchain{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Welcome back, <strong style="color:var(--text-bright)">{{ user.username }}</strong>
+        &nbsp;<span class="anon-id">{{ user.anonymous_id }}</span>
+      </p>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      {% if chain_valid %}
+      <span class="chain-status chain-valid"><span class="dot"></span>Chain Valid</span>
+      {% else %}
+      <span class="chain-status chain-invalid"><span class="dot"></span>Chain INVALID</span>
+      {% endif %}
+      <span class="mono" style="color:var(--text-dim)">{{ chain_length }} blocks</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-value">{{ my_data_count }}</span>
+      <span class="stat-label">My Datasets</span>
+    </div>
+    <div class="stat-card" style="--accent:#00ff88">
+      <span class="stat-value" style="color:var(--accent2)">{{ approved_requests }}</span>
+      <span class="stat-label">Approved Access</span>
+    </div>
+    <div class="stat-card" style="">
+      <span class="stat-value" style="color:var(--warn)">{{ pending_requests }}</span>
+      <span class="stat-label">Pending Requests</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" style="color:var(--accent3)">{{ incoming_count }}</span>
+      <span class="stat-label">Incoming Requests</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">{{ chain_length }}</span>
+      <span class="stat-label">Blockchain Blocks</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="card-title">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:0.7rem;">
+        <a href="{% url 'upload_data' %}" class="btn btn-primary">📡 Upload Sensor Data</a>
+        <a href="{% url 'browse_data' %}" class="btn btn-ghost">🔍 Browse Available Data</a>
+        <a href="{% url 'my_requests' %}" class="btn btn-ghost">📋 My Access Requests</a>
+        {% if incoming_count > 0 %}
+        <a href="{% url 'manage_requests' %}" class="btn btn-success">⚡ Review {{ incoming_count }} Incoming Request{{ incoming_count|pluralize }}</a>
+        {% else %}
+        <a href="{% url 'manage_requests' %}" class="btn btn-ghost">⚙ Manage Requests</a>
+        {% endif %}
+        <a href="{% url 'blockchain_explorer' %}" class="btn btn-ghost">⬡ Blockchain Explorer</a>
+      </div>
+    </div>
+
+    <!-- Recent Blockchain Activity -->
+    <div class="card">
+      <div class="card-title">Recent Blockchain Activity</div>
+      {% if recent_logs %}
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Block</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td>
+              {% if log.transaction_type == 'DATA_UPLOAD' %}<span class="badge badge-upload">UPLOAD</span>
+              {% elif log.transaction_type == 'ACCESS_REQUEST' %}<span class="badge badge-pending">REQUEST</span>
+              {% elif log.transaction_type == 'ACCESS_GRANT' %}<span class="badge badge-approved">GRANTED</span>
+              {% elif log.transaction_type == 'ACCESS_DENY' %}<span class="badge badge-rejected">DENIED</span>
+              {% else %}<span class="badge badge-active">{{ log.transaction_type }}</span>{% endif %}
+            </td>
+            <td class="mono">#{{ log.block_index }}</td>
+            <td class="mono" style="font-size:0.7rem;">{{ log.created_at|date:"M d H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <div class="icon">⬡</div>
+        <p>No transactions yet. Upload data or request access to start.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Privacy Info -->
+  <div class="card" style="margin-top:1.5rem;background:rgba(0,255,136,0.03);border-color:rgba(0,255,136,0.15);">
+    <div style="display:flex;align-items:center;gap:2rem;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:0.72rem;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Your Anonymous Identity</div>
+        <span class="anon-id" style="font-size:0.9rem;">{{ user.anonymous_id }}</span>
+      </div>
+      <div>
+        <div style="font-size:0.72rem;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Role</div>
+        <span class="nav-role role-{{ user.role }}">{{ user.role }}</span>
+      </div>
+      {% if user.organization %}
+      <div>
+        <div style="font-size:0.72rem;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Organization</div>
+        <span style="font-size:0.9rem;color:var(--text)">{{ user.organization }}</span>
+      </div>
+      {% endif %}
+      <div style="margin-left:auto;font-size:0.78rem;color:var(--text-dim);max-width:280px;line-height:1.6;">
+        🎭 Your real identity is never exposed on the blockchain. Only your anonymous ID appears in transaction logs.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

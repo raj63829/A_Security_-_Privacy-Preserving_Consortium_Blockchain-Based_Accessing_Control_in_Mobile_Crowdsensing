@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MCS Blockchain{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060a0f;
+      --surface: #0d1520;
+      --surface2: #111e2e;
+      --border: #1a3a5c;
+      --accent: #00d4ff;
+      --accent2: #00ff88;
+      --accent3: #ff6b35;
+      --warn: #ffcc00;
+      --danger: #ff3b3b;
+      --text: #c8e0f4;
+      --text-dim: #5c7a96;
+      --text-bright: #eaf6ff;
+      --mono: 'Share Tech Mono', monospace;
+      --heading: 'Rajdhani', sans-serif;
+      --body: 'Exo 2', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(0,60,120,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(0,212,255,0.04) 0%, transparent 50%);
+    }
+
+    /* ── Nav ── */
+    nav {
+      background: rgba(13,21,32,0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    .nav-brand {
+      font-family: var(--heading);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 2px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-brand::before {
+      content: '⬡';
+      font-size: 1.2rem;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .nav-links { display: flex; gap: 0.3rem; align-items: center; }
+    .nav-links a {
+      color: var(--text-dim);
+      text-decoration: none;
+      font-family: var(--heading);
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); background: rgba(0,212,255,0.08); }
+    .nav-role {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+    .role-admin { color: var(--accent3); border-color: var(--accent3); background: rgba(255,107,53,0.1); }
+    .role-researcher { color: var(--accent2); border-color: var(--accent2); background: rgba(0,255,136,0.1); }
+    .role-participant { color: var(--accent); border-color: var(--accent); background: rgba(0,212,255,0.1); }
+
+    /* ── Layout ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+    .page-header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-header h1 {
+      font-family: var(--heading);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-bright);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .page-header p { color: var(--text-dim); margin-top: 0.3rem; font-size: 0.9rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: rgba(0,212,255,0.3); }
+    .card-title {
+      font-family: var(--heading);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-bright);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Stats Grid ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 2rem;
+      color: var(--accent);
+      display: block;
+    }
+    .stat-label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.3rem; }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 1.2rem; }
+    label {
+      display: block;
+      font-family: var(--heading);
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 0.4rem;
+    }
+    input[type=text], input[type=password], input[type=email], select, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.7rem 1rem;
+      color: var(--text);
+      font-family: var(--body);
+      font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0,212,255,0.1);
+    }
+    textarea { resize: vertical; min-height: 100px; }
+    select option { background: var(--surface2); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.6rem 1.4rem;
+      border-radius: 6px;
+      font-family: var(--heading);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1px solid;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: rgba(0,212,255,0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-primary:hover { background: rgba(0,212,255,0.25); box-shadow: 0 0 12px rgba(0,212,255,0.2); }
+    .btn-success {
+      background: rgba(0,255,136,0.1);
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+    .btn-success:hover { background: rgba(0,255,136,0.2); }
+    .btn-danger {
+      background: rgba(255,59,59,0.1);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: rgba(255,59,59,0.2); }
+    .btn-sm { padding: 0.35rem 0.8rem; font-size: 0.75rem; }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-dim);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      border: 1px solid;
+    }
+    .badge-pending { color: var(--warn); border-color: var(--warn); background: rgba(255,204,0,0.1); }
+    .badge-approved { color: var(--accent2); border-color: var(--accent2); background: rgba(0,255,136,0.1); }
+    .badge-rejected { color: var(--danger); border-color: var(--danger); background: rgba(255,59,59,0.1); }
+    .badge-active { color: var(--accent); border-color: var(--accent); background: rgba(0,212,255,0.1); }
+    .badge-upload { color: var(--accent3); border-color: var(--accent3); background: rgba(255,107,53,0.1); }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      font-family: var(--heading);
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 0.6rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid rgba(26,58,92,0.4);
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+    tr:hover td { background: rgba(0,212,255,0.03); }
+    .mono { font-family: var(--mono); font-size: 0.8rem; color: var(--text-dim); }
+
+    /* ── Messages ── */
+    .messages { margin-bottom: 1.5rem; }
+    .alert {
+      padding: 0.8rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      border-left: 3px solid;
+    }
+    .alert-success { background: rgba(0,255,136,0.08); border-color: var(--accent2); color: var(--accent2); }
+    .alert-error { background: rgba(255,59,59,0.08); border-color: var(--danger); color: var(--danger); }
+    .alert-warning { background: rgba(255,204,0,0.08); border-color: var(--warn); color: var(--warn); }
+    .alert-info { background: rgba(0,212,255,0.08); border-color: var(--accent); color: var(--accent); }
+
+    /* ── Chain validity ── */
+    .chain-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+    .chain-valid { color: var(--accent2); }
+    .chain-invalid { color: var(--danger); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.5s ease infinite; }
+
+    /* ── Hash display ── */
+    .hash-display {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: rgba(0,212,255,0.05);
+      padding: 2px 8px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,212,255,0.15);
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-dim);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.3; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ── Grid layouts ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    @media(max-width:768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    /* ── Anon ID ── */
+    .anon-id {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent2);
+      background: rgba(0,255,136,0.08);
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+
+    /* ── Section spacing ── */
+    .section { margin-bottom: 2rem; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      margin-top: 4rem;
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<nav>
+  <a href="{% url 'dashboard' %}" class="nav-brand">MCS Chain</a>
+  <div class="nav-links">
+    <a href="{% url 'dashboard' %}">Dashboard</a>
+    <a href="{% url 'upload_data' %}">Upload</a>
+    <a href="{% url 'my_data' %}">My Data</a>
+    <a href="{% url 'browse_data' %}">Browse</a>
+    <a href="{% url 'my_requests' %}">Requests</a>
+    <a href="{% url 'manage_requests' %}">Manage</a>
+    <a href="{% url 'blockchain_explorer' %}">⬡ Chain</a>
+    {% if user.role == 'admin' %}<a href="/admin/">Admin</a>{% endif %}
+    <span class="nav-role role-{{ user.role }}">{{ user.role }}</span>
+    <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm">Logout</a>
+  </div>
+</nav>
+{% endif %}
+
+<main>
+  {% if messages %}
+  <div class="container" style="padding-bottom:0">
+    <div class="messages">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer>
+  MCS BLOCKCHAIN ACCESS CONTROL SYSTEM &nbsp;|&nbsp; CONSORTIUM CHAIN v1.0 &nbsp;|&nbsp; PRIVACY-PRESERVING CROWDSENSING
+</footer>
+</body>
+</html>
